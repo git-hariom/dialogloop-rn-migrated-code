@@ -6,14 +6,30 @@ const getNavigateURLParams = (navigateTo: string, deviceInfo: object) => {
     const queryParamsSymbol = hasQueryParams(navigateTo) ? '&' : '?';
     const nativeId = deviceInfo?.nativeId;
     const nativeVer = deviceInfo?.nativeVer;
-    const locale = deviceInfo?.locales?.[0]?.languageTag || 'NOT_AVAILABLE';
-    const language = deviceInfo?.locales?.[0]?.languageCode || 'NOT_AVAILABLE';
-    const fcmToken = deviceInfo?.fcmToken || 'NOT_AVAILABLE';
+    const locale = deviceInfo?.locales?.[0]?.languageTag;
+    const language = deviceInfo?.locales?.[0]?.languageCode;
+    const fcmToken = deviceInfo?.fcmToken;
     const timeStamp = Math.floor(Date.now() / 1000);
 
-    const navigateURLParams: string = `${queryParamsSymbol}&nativeId=${nativeId}&nativeVer=${nativeVer}&locale=${locale}&language=${language}&fcmToken=${fcmToken}&_ts=${timeStamp}`;
+    const params = new URLSearchParams();
 
-    return navigateURLParams;
+    const queryParams = {
+        nativeId,
+        nativeVer,
+        locale,
+        language,
+        fcmToken,
+        _ts: timeStamp,
+    };
+
+    Object.entries(queryParams).forEach(([key, value]) => {
+        if (value !== null && value !== undefined && value !== '') {
+            params.append(key, String(value));
+        }
+    });
+
+    return `${queryParamsSymbol}${params.toString()}`;
+
 }
 
 const useGetFirstLaunchURL = (deviceInfo: any) => {

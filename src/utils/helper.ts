@@ -26,7 +26,6 @@ export const openExternal = async (url: string) => {
       });
 
       if (result.type === "dismiss") {
-        console.log("LOG_BROWSER: InAppBrowser dismissed");
       }
     } else {
       await Linking.openURL(url);
@@ -39,3 +38,17 @@ export const openExternal = async (url: string) => {
     }, 300);
   }
 };
+
+export const sendataToWebView = async (webViewRef: any, message: any) => {
+  if (!webViewRef.current) {
+    return;
+  }
+
+  const script = `
+                (function() {
+                    window.postMessage(${JSON.stringify(message)}, "*");
+                })();
+                true;
+            `;
+  webViewRef.current.injectJavaScript(script);
+}

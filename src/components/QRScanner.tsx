@@ -42,13 +42,13 @@ const QRScanner = ({
         if (!granted) {
           Linking.openSettings();
         }
-        
+
       } catch (error) {
         console.error('Permission request error:', error);
         return false;
       }
     }
-    if(!hasPermission) getCameraPermission();
+    if (!hasPermission) getCameraPermission();
   }, []);
 
   if (!device || !hasPermission) {
@@ -64,14 +64,18 @@ const QRScanner = ({
       onRequestClose={onClose}>
       <View style={styles.container}>
         <View style={styles.header}>
-          <Text style={styles.title}>
+          <Text
+            style={styles.title}
+            numberOfLines={1}
+            ellipsizeMode="tail"
+          >
             {langStrings?.SCAN_QR_CODE_MESSAGE || 'Scan QR Code to continue'}
           </Text>
 
           <TouchableOpacity onPress={onClose}>
             <Image
               source={require('../../assets/images/close.png')}
-              style={{ width: 20, height: 20 }}
+              style={{ width: 30, height: 30 }}
               resizeMode="contain"
             />
           </TouchableOpacity>
@@ -97,6 +101,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: 'black',
+    //TODO:
   },
 
   header: {
@@ -111,10 +116,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 18,
     fontWeight: '600',
+    flex: 1,
+    minWidth: 0,
   },
 
   close: {
-    fontSize: 28,
+    fontSize: 32,
     fontWeight: '700',
   },
 

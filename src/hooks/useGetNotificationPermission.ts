@@ -1,18 +1,32 @@
-import { Platform, PermissionsAndroid } from 'react-native';
+
+import { useCallback } from 'react';
+import {
+  Platform,
+  PermissionsAndroid,
+} from 'react-native';
+
 import {
   checkNotifications,
   requestNotifications,
+  openSettings,
   RESULTS,
 } from 'react-native-permissions';
 
 const useGetNotificationPermission = () => {
-  const getNotificationPermission = async () => {
+  const getNotificationPermission = useCallback(async () => {
     try {
       if (Platform.OS === 'ios') {
         const { status } = await checkNotifications();
 
-        if (status === RESULTS.GRANTED || status === RESULTS.LIMITED) {
+        if (
+          status === RESULTS.GRANTED ||
+          status === RESULTS.LIMITED
+        ) {
           return true;
+        }
+
+        if (status === RESULTS.BLOCKED) {
+          return false;
         }
 
         const { status: requestedStatus } =
@@ -38,15 +52,26 @@ const useGetNotificationPermission = () => {
         return result === PermissionsAndroid.RESULTS.GRANTED;
       }
 
-      // Android 12 and below don't require runtime notification permission.
+      // Android 12 and below.
       return true;
     } catch (error) {
       console.error('Notification permission error:', error);
       return false;
     }
-  };
+  }, []);
 
-  return { getNotificationPermission };
+  const openNotificationSettings = useCallback(async () => {
+    try {
+      await openSettings('application');
+    } catch (error) {
+      console.error('Unable to open application settings:', error);
+    }
+  }, []);
+
+  return {
+    getNotificationPermission,
+    openNotificationSettings,
+  };
 };
 
 export default useGetNotificationPermission;

@@ -7,13 +7,14 @@ import { View, Text, Image } from 'react-native';
 
 import { AppStackParamList } from '../navigation/AppNavigator';
 import CONSTANTS from '../constants';
-import { openExternal } from '../utils/helper';
+import { openExternal, sendataToWebView } from '../utils/helper';
 import QRScanner from '../components/QRScanner';
 
 import useGetAppState from '../hooks/useGetAppState';
 import useGetFirstLaunchURL from '../hooks/useGetFirstLaunchURL';
 import useDeviceInfo from '../hooks/useDeviceInfo';
 import useGetNotificationPermission from '../hooks/useGetNotificationPermission';
+import useNotificationHandler from '../hooks/useNotificationDataHandler';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'WebViewWrapper'>;
 
@@ -46,7 +47,8 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
     const appState = useGetAppState();
     const { deviceInfo, refreshDeviceInfo } = useDeviceInfo();
     const [firstLaunchURL, setFirstLaunchURL] = useState<string | null>(null);
-    const { getNotificationPermission } = useGetNotificationPermission();
+    const { getNotificationPermission, openNotificationSettings } = useGetNotificationPermission();
+    const { getLastNotification } = useNotificationHandler(webViewRef);
 
     useEffect(() => {
         if (deviceInfo && firstLaunchURL === null) {
@@ -98,8 +100,6 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
 
         const value = barcode.rawValue;
 
-        console.log('LOG_QR_CODE_SCANNED', value);
-
         const response = {
             id: 'QRCodeRes',
             url: value,
@@ -118,25 +118,9 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
         setShowQRScanner(false);
 
         setTimeout(() => {
-            sendataToWebView(response);
+            sendataToWebView(webViewRef, response);
         }, 500);
     };
-
-    const sendataToWebView = async (message: any) => {
-        if (!webViewRef.current) {
-            console.log('LOG_WEBVIEW_REF_NOT_AVAILABLE');
-            return;
-        }
-
-        const script = `
-                (function() {
-                    window.postMessage(${JSON.stringify(message)}, "*");
-                })();
-                true;
-            `;
-        webViewRef.current.injectJavaScript(script);
-    }
-
 
     const handlePostMessage = async (event: any) => {
         let response: any;
@@ -148,8 +132,7 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
 
         if (response?.message?.id === CONSTANTS.GET_DEVICE_INFO) {
             const currentDeviceInfo = await refreshDeviceInfo();
-            console.log("LOG_currentDeviceInfo", currentDeviceInfo);
-            await sendataToWebView({ id: CONSTANTS.GET_DEVICE_INFO, currentDeviceInfo });
+            await sendataToWebView(webViewRef, { id: CONSTANTS.GET_DEVICE_INFO, currentDeviceInfo });
         }
 
         if (response.type === "OPEN_EXTERNAL") {
@@ -163,11 +146,25 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
 
         if (response?.message?.id === CONSTANTS?.REQUEST_NOTIFICATIONS_PERMISSION) {
             const latestNotificationState = await getNotificationPermission();
+
+            // open settings if the permission is BLOCKED by User
+            if (!latestNotificationState) {
+                await openNotificationSettings();
+                return;
+            }
+
+            console.log("LOG_REQUEST_NOTIFICATIONS_PERMISSION", latestNotificationState);
+
             const currentDeviceInfo = await refreshDeviceInfo();
 
             if (latestNotificationState && currentDeviceInfo?.fcmToken) {
-                await sendataToWebView({ id: CONSTANTS.GET_DEVICE_INFO, currentDeviceInfo });
+                await sendataToWebView(webViewRef, { id: CONSTANTS.GET_DEVICE_INFO, currentDeviceInfo });
             }
+        }
+
+        if (response?.message?.id === CONSTANTS?.GET_LAST_NOTIFICATION) {
+            const lastNotification = getLastNotification();
+            await sendataToWebView(webViewRef, { id: CONSTANTS.GET_LAST_NOTIFICATION, lastNotification });
         }
     };
 

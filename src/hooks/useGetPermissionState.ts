@@ -18,7 +18,7 @@ const useGetPermissionState = () => {
     try {
       const { status } = await checkNotifications();
 
-      console.log('LOG_notification_status', status);
+      console.log('LOG_refreshPermissionState', status);
 
       setNotificationStatus(previous =>
         previous === status ? previous : status,
@@ -34,7 +34,6 @@ const useGetPermissionState = () => {
             : CONSTANTS.DENIED,
       };
     } catch (error) {
-      console.error('LOG_Error checking permissions:', error);
       return null;
     }
   }, [hasCameraPermission]);

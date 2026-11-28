@@ -26,10 +26,9 @@ const useGetFCMToken = () => {
       const messaging = getMessaging();
 
       if (Platform.OS === 'ios') {
-        await registerDeviceForRemoteMessages(messaging);
+        // await registerDeviceForRemoteMessages(messaging);
 
         const latestAPNSToken = await getAPNSToken(messaging);
-        console.log('LOG_APN_TOKEN:', latestAPNSToken);
 
         if (!latestAPNSToken) {
           setApnToken(null);

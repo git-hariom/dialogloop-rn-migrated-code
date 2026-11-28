@@ -18,11 +18,8 @@ function useDeviceInfo() {
   const refreshDeviceInfo = useCallback(async () => {
     // Reuse the current operation if a refresh is already running.
     if (refreshPromiseRef.current) {
-      console.log('LOG_Device info refresh already in progress');
       return refreshPromiseRef.current;
     }
-
-    console.log('LOG_Refreshing device Info');
 
     const refreshPromise = (async () => {
       setLoading(true);
@@ -31,10 +28,6 @@ function useDeviceInfo() {
         const powerState = await DeviceInfo.getPowerState();
         const permissionStates = await refreshPermissionState();
         const token = await refreshTokens();
-
-        console.log('LOG_Refreshing powerState', powerState);
-        console.log('LOG_Refreshing permissionStates', permissionStates);
-        console.log('LOG_Refreshing token', token);
 
         const info = {
           deviceId: DeviceInfo.getDeviceId(),
@@ -70,7 +63,6 @@ function useDeviceInfo() {
           batteryLowPowerMode: powerState.lowPowerMode,
         };
 
-        console.log('LOG_info', info);
         setDeviceInfo(info);
 
         return info;
