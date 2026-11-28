@@ -7,12 +7,13 @@ import { Text } from 'react-native';
 
 const oLinking = {
   prefixes: [
-    'go.dialogloop.com://',
+    'https://dialogloop.com',
+    'go.dialogloop.com://', // Optional: keep if you also use custom scheme links
   ],
   config: {
     screens: {
       host: {
-        path: 'host/:QCC',
+        path: 'WebViewWrapper/:route?', // Supports /WebViewWrapper and /WebViewWrapper/anything
       },
     },
   },
