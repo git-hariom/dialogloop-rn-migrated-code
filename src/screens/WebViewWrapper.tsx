@@ -81,11 +81,12 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
     }, [appState]);
 
     const handleAppStateChange = (state: string) => {
+        const timeStamp = Math.floor(Date.now() / 1000);
         const script = `
             window.dispatchEvent(new CustomEvent('${CONSTANTS.NATIVEAPP_STATE_CHANGE
             }', {
             data: { state: '${state}' },
-            timestamp: ${Date.now()}
+            timestamp: ${timeStamp}
             }));
             true;
         `;
@@ -169,11 +170,18 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
         }
 
         if (response?.message?.id === CONSTANTS?.GET_LAST_NOTIFICATION) {
-            console.log("LOG_GET_LAST_NOTIFICATION");
             const lastNotification = getLastNotification();
-            const lastDeepLink = getDeepLink();
-            console.log("LOG_GET_LAST_NOTIFICATION", lastNotification, lastDeepLink);
-            await sendataToWebView(webViewRef, { id: CONSTANTS.GET_LAST_NOTIFICATION, lastNotification, lastDeepLink });
+            const deepLink = getDeepLink();
+            const timeStamp = Math.floor(Date.now() / 1000);
+            await sendataToWebView(webViewRef, {
+                id: CONSTANTS.GET_LAST_NOTIFICATION,
+                ...(lastNotification && {
+                    lastNotification: { data: lastNotification, ts: timeStamp },
+                }),
+                ...(deepLink && {
+                    deepLink: { url: deepLink, ts: timeStamp },
+                }),
+            });
         }
     };
 
