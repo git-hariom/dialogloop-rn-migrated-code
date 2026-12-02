@@ -15,8 +15,9 @@ import useGetFirstLaunchURL from '../hooks/useGetFirstLaunchURL';
 import useDeviceInfo from '../hooks/useDeviceInfo';
 import useGetNotificationPermission from '../hooks/useGetNotificationPermission';
 import useNotificationHandler from '../hooks/useNotificationDataHandler';
+import useDeepLinkMemory from '../hooks/useDeepLinkMemory';
 
-type Props = NativeStackScreenProps<AppStackParamList, 'WebViewWrapper'>;
+type Props = NativeStackScreenProps<AppStackParamList, 'app'>;
 
 const injectedJS = `
     (function() {
@@ -49,6 +50,11 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
     const [firstLaunchURL, setFirstLaunchURL] = useState<string | null>(null);
     const { getNotificationPermission, openNotificationSettings } = useGetNotificationPermission();
     const { getLastNotification } = useNotificationHandler(webViewRef);
+    const { getDeepLink } = useDeepLinkMemory();
+
+    useEffect(() => {
+        console.log("LOG_getDeepLink:", getDeepLink());
+    }, [deviceInfo, firstLaunchURL]);
 
     useEffect(() => {
         if (deviceInfo && firstLaunchURL === null) {
@@ -163,8 +169,11 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
         }
 
         if (response?.message?.id === CONSTANTS?.GET_LAST_NOTIFICATION) {
+            console.log("LOG_GET_LAST_NOTIFICATION");
             const lastNotification = getLastNotification();
-            await sendataToWebView(webViewRef, { id: CONSTANTS.GET_LAST_NOTIFICATION, lastNotification });
+            const lastDeepLink = getDeepLink();
+            console.log("LOG_GET_LAST_NOTIFICATION", lastNotification, lastDeepLink);
+            await sendataToWebView(webViewRef, { id: CONSTANTS.GET_LAST_NOTIFICATION, lastNotification, lastDeepLink });
         }
     };
 

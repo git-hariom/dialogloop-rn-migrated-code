@@ -6,8 +6,10 @@
 	<string>development</string>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:go.dialogloop.com</string>
-		<string>applinks:go.dialogloop.com</string>
+		<string>webcredentials:*.dialog.live</string>
+		<string>applinks:*.dialog.live</string>
+		<string>webcredentials:dialog.live</string>
+		<string>applinks:dialog.live</string>
 	</array>
 </dict>
 </plist>
