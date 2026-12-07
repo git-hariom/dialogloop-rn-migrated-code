@@ -3,7 +3,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import WebView from 'react-native-webview';
 import type { WebView as WebViewType } from "react-native-webview";
 import NetInfo from "@react-native-community/netinfo";
-import { View, Text, Image } from 'react-native';
+import { View, Text, Image, ActivityIndicator } from 'react-native';
 
 import { AppStackParamList } from '../navigation/AppNavigator';
 import CONSTANTS from '../constants';
@@ -160,8 +160,6 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
                 return;
             }
 
-            console.log("LOG_REQUEST_NOTIFICATIONS_PERMISSION", latestNotificationState);
-
             const currentDeviceInfo = await refreshDeviceInfo();
 
             if (latestNotificationState && currentDeviceInfo?.fcmToken) {
@@ -169,21 +167,24 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
             }
         }
 
-        if (response?.message?.id === CONSTANTS?.GET_LAST_NOTIFICATION) {
+        if (response?.message?.id === CONSTANTS?.GET_USER_INTENT) {
             const lastNotification = getLastNotification();
             const deepLink = getDeepLink();
-            const timeStamp = Math.floor(Date.now() / 1000);
             await sendataToWebView(webViewRef, {
-                id: CONSTANTS.GET_LAST_NOTIFICATION,
+                id: CONSTANTS.GET_USER_INTENT,
                 ...(lastNotification && {
-                    lastNotification: { data: lastNotification, ts: timeStamp },
+                    lastNotification: { data: lastNotification },
                 }),
                 ...(deepLink && {
-                    deepLink: { url: deepLink, ts: timeStamp },
+                    deepLink: { data: deepLink },
                 }),
             });
         }
     };
+
+    if (!firstLaunchURL) {
+        return <ActivityIndicator />;
+    }
 
     return (
         <View style={{ flex: 1 }}>

@@ -60,8 +60,8 @@ const App = () => {
   return (
     <SafeAreaProvider>
       <SafeAreaView
-        style={{ flex: 1, backgroundColor: '#f9f5f5' }}
-        edges={['top']}
+        style={{ flex: 1, backgroundColor: '#000' }} //f9f5f5
+        edges={['top', 'bottom']}
       >
         <NavigationContainer
           linking={oLinking}
