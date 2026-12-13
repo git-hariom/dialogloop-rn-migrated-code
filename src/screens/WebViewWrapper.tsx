@@ -7,7 +7,7 @@ import { View, Text, Image, ActivityIndicator } from 'react-native';
 
 import { AppStackParamList } from '../navigation/AppNavigator';
 import CONSTANTS from '../constants';
-import { openExternal, sendataToWebView } from '../utils/helper';
+import { injectedJS, openExternal, sendataToWebView } from '../utils/helper';
 import QRScanner from '../components/QRScanner';
 
 import useGetAppState from '../hooks/useGetAppState';
@@ -16,46 +16,26 @@ import useDeviceInfo from '../hooks/useDeviceInfo';
 import useGetNotificationPermission from '../hooks/useGetNotificationPermission';
 import useNotificationHandler from '../hooks/useNotificationDataHandler';
 import useDeepLinkMemory from '../hooks/useDeepLinkMemory';
+import fallbackView from '../components/FallbackView';
 
 type Props = NativeStackScreenProps<AppStackParamList, 'app'>;
 
-const injectedJS = `
-    (function() {
-    // Override window.open
-    window.open = function(url, target) {
-        window.ReactNativeWebView.postMessage(
-        JSON.stringify({
-            type: "OPEN_EXTERNAL",
-            url: url,
-            target: target || '_blank'
-        })
-        );
-        return null;
-    };
-    })();
-    true;
-`;
-
-const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
+const WebViewWrapper: React.FC<Props> = () => {
     const [showQRScanner, setShowQRScanner] = useState(false);
     const [langStrings, setLangStrings] = useState({});
     const [isInternet, setInternet] = useState(true);
     const [isWebviewloading, setIsWebViewLoading] = useState(true);
+    const [firstLaunchURL, setFirstLaunchURL] = useState<string | null>(null);
 
     const webViewRef = useRef<WebViewType>(null);
     const hasLoadedOnce = useRef(false);
 
     const appState = useGetAppState();
     const { deviceInfo, refreshDeviceInfo } = useDeviceInfo();
-    const [firstLaunchURL, setFirstLaunchURL] = useState<string | null>(null);
     const { getNotificationPermission, openNotificationSettings } = useGetNotificationPermission();
     const { getLastNotification } = useNotificationHandler(webViewRef);
     const { getDeepLink } = useDeepLinkMemory();
-
-    useEffect(() => {
-        console.log("LOG_getDeepLink:", getDeepLink());
-    }, [deviceInfo, firstLaunchURL]);
-
+    
     useEffect(() => {
         if (deviceInfo && firstLaunchURL === null) {
             setFirstLaunchURL(useGetFirstLaunchURL(deviceInfo));
@@ -152,17 +132,17 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
         }
 
         if (response?.message?.id === CONSTANTS?.REQUEST_NOTIFICATIONS_PERMISSION) {
-            const latestNotificationState = await getNotificationPermission();
+            const hasNotificationPermission = await getNotificationPermission();
 
             // open settings if the permission is BLOCKED by User
-            if (!latestNotificationState) {
+            if (!hasNotificationPermission) {
                 await openNotificationSettings();
                 return;
             }
 
             const currentDeviceInfo = await refreshDeviceInfo();
 
-            if (latestNotificationState && currentDeviceInfo?.fcmToken) {
+            if (hasNotificationPermission && currentDeviceInfo?.fcmToken) {
                 await sendataToWebView(webViewRef, { id: CONSTANTS.GET_DEVICE_INFO, currentDeviceInfo });
             }
         }
@@ -170,20 +150,21 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
         if (response?.message?.id === CONSTANTS?.GET_USER_INTENT) {
             const lastNotification = getLastNotification();
             const deepLink = getDeepLink();
+
             await sendataToWebView(webViewRef, {
                 id: CONSTANTS.GET_USER_INTENT,
                 ...(lastNotification && {
                     lastNotification: { data: lastNotification },
                 }),
                 ...(deepLink && {
-                    deepLink: { data: deepLink },
+                    link: { data: deepLink },
                 }),
             });
         }
     };
-
+    
     if (!firstLaunchURL) {
-        return <ActivityIndicator />;
+        return fallbackView;
     }
 
     return (
@@ -206,7 +187,8 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
                         elevation: 10,
                     }}
                 >
-                    <Text
+                    <View style={{ flexDirection: 'row', justifyContent: 'center', alignItems: 'center' }}>
+                        <Text
                         style={{
                             color: 'white',
                             fontSize: 16,
@@ -215,15 +197,10 @@ const WebViewWrapper: React.FC<Props> = ({ route, navigation }) => {
                     >
                         {'⊘  '}{CONSTANTS?.NO_INTERNET}
                     </Text>
+                    </View>
                 </View>
             )}
-            {isWebviewloading && <View style={{ height: '100%', width: '100%', justifyContent: 'center', alignItems: 'center' }}>
-                <Image
-                    source={require('../../assets/images/app-logo.png')}
-                    style={{ width: 200, height: 200 }}
-                    resizeMode="contain"
-                />
-            </View>}
+            {isWebviewloading && fallbackView}
             <WebView
                 ref={webViewRef}
                 source={{ uri: firstLaunchURL }}

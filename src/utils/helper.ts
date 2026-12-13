@@ -52,3 +52,20 @@ export const sendataToWebView = async (webViewRef: any, message: any) => {
             `;
   webViewRef.current.injectJavaScript(script);
 }
+
+// Override window.open
+export const injectedJS = `
+    (function() {
+    window.open = function(url, target) {
+        window.ReactNativeWebView.postMessage(
+        JSON.stringify({
+            type: "OPEN_EXTERNAL",
+            url: url,
+            target: target || '_blank'
+        })
+        );
+        return null;
+    };
+    })();
+    true;
+`;

@@ -2,13 +2,18 @@
 import React, { useEffect } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { Linking, Text } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import AppNavigator from './src/navigation/AppNavigator';
 import useDeepLinkMemory from './src/hooks/useDeepLinkMemory';
 
 /* 
 We are supporting deep linking for the following URL patterns:
+
+  screens: {
+    app: '*',
+  },
+
 1. https://we.dialog.live/*
 2. https://dialog.live/*
 3. https://*.dialog.live/*
@@ -60,12 +65,12 @@ const App = () => {
   return (
     <SafeAreaProvider>
       <SafeAreaView
-        style={{ flex: 1, backgroundColor: '#000' }} //f9f5f5
+        style={{ flex: 1, backgroundColor: '#000' }}
         edges={['top', 'bottom']}
       >
         <NavigationContainer
           linking={oLinking}
-          fallback={<Text>Loading...</Text>}
+          fallback={<View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><Text>Loading App</Text></View>}
         >
           <AppNavigator />
         </NavigationContainer>
