@@ -15,8 +15,8 @@ const useDeepLinkMemory = () => {
 
   const getDeepLink = useCallback(() => {
     return {
-      url: lastDeepLink,
-      timestamp: timestamp,
+      ...(lastDeepLink && { url: lastDeepLink }),
+      ...(timestamp && { timestamp }),
     };
   }, []);
 

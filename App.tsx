@@ -1,11 +1,14 @@
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Linking, Text, View } from 'react-native';
+import type { WebView as WebViewType } from "react-native-webview";
 
 import AppNavigator from './src/navigation/AppNavigator';
 import useDeepLinkMemory from './src/hooks/useDeepLinkMemory';
+import { sendataToWebView } from './src/utils/helper';
+import CONSTANTS from './src/constants';
 
 /* 
 We are supporting deep linking for the following URL patterns:
@@ -36,6 +39,7 @@ const oLinking = {
 };
 
 const App = () => {
+  const webViewRef = useRef<WebViewType>(null);
   const { saveDeepLink } = useDeepLinkMemory();
 
   useEffect(() => {
@@ -55,7 +59,14 @@ const App = () => {
     const subscription = Linking.addEventListener(
       'url',
       ({ url }) => {
+
+        sendataToWebView(webViewRef, {
+          id: CONSTANTS.GET_USER_INTENT,  
+          link: url,
+          timestamp: Math.floor(Date.now() / 1000),
+        });
         saveDeepLink(url);
+
       }
     );
 
@@ -72,7 +83,7 @@ const App = () => {
           linking={oLinking}
           fallback={<View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}><Text>Loading App</Text></View>}
         >
-          <AppNavigator />
+          <AppNavigator webViewRef={webViewRef}/>
         </NavigationContainer>
       </SafeAreaView>
     </SafeAreaProvider>

@@ -1,89 +1,74 @@
-
 import { useCallback, useEffect, useRef } from 'react';
 import {
-    getMessaging,
-    onMessage,
+  getMessaging,
+  onMessage,
+  onNotificationOpenedApp,
+  getInitialNotification,
 } from '@react-native-firebase/messaging';
 import { sendataToWebView } from '../utils/helper';
 import CONSTANTS from '../constants';
 
-const useNotificationHandler = (webViewRef) => {
-    const lastNotificationRef = useRef<any>(null);
+const useNotificationHandler = (webViewRef: any) => {
+  const lastNotificationRef = useRef<any>(null);
 
-    const getLastNotification = useCallback(() => {
-        return lastNotificationRef.current;
-    }, []);
+  const getLastNotification = useCallback(() => {
+    return lastNotificationRef.current?.notification;
+  }, []);
 
-    useEffect(() => {
-        console.log("LOG_useNotificationHandler");
+  useEffect(() => {
+    const messaging = getMessaging();
 
-        const forwardNotification = (
-            remoteMessage: any,
-            notificationType: string,
-        ) => {
-            if (!remoteMessage) return;
+    const forwardNotification = (
+      remoteMessage: any,
+      notificationType: string,
+    ) => {
+      if (!remoteMessage) return;
 
-            const payload = {
-                type: CONSTANTS?.NOTIFICATION_DATA,
-                context: notificationType,
-                notification: remoteMessage.notification ?? null,
-                data: remoteMessage.data ?? {},
-                timestamp: Math.floor(Date.now() / 1000),
-            };
+      const payload = {
+        id: CONSTANTS.GET_USER_INTENT,
+        notification: {
+          context: notificationType,
+          ...remoteMessage.notification,
+          data: remoteMessage.data ?? {},
+          timestamp: Math.floor(Date.now() / 1000),
+        },
+      };
 
-            lastNotificationRef.current = payload;
+      lastNotificationRef.current = payload;
+      sendataToWebView(webViewRef, payload);
+    };
 
-            console.log('LOG_Forwarding notification:', payload);
+    let unsubscribeForeground: (() => void) | undefined;
+    let unsubscribeOpened: (() => void) | undefined;
 
-            sendataToWebView(webViewRef, payload);
-        };
+    try {
+      // 1. App is in foreground (fires immediately on delivery)
+      unsubscribeForeground = onMessage(messaging, async remoteMessage => {
+        forwardNotification(remoteMessage, CONSTANTS.FOREGROUND_NOTIFICATION);
+      });
 
-        try {
-            // 1. App is in foreground
-            const unsubscribeForeground = getMessaging().onMessage(
-                async remoteMessage => {
-                    console.log('LOG_Foreground notification received', remoteMessage);
-                    forwardNotification(
-                        remoteMessage,
-                        CONSTANTS.FOREGROUND_NOTIFICATION,
-                    );
-                },
-            );
+      // 2. App is in background and user taps notification
+      unsubscribeOpened = onNotificationOpenedApp(messaging, remoteMessage => {
+        forwardNotification(remoteMessage, CONSTANTS.BACKGROUND_NOTIFICATION);
+      });
 
-            // 2. App is in background and user taps notification
-            const unsubscribeOpened = getMessaging().onNotificationOpenedApp(
-                remoteMessage => {
-                    console.log('LOG_Background notification received', remoteMessage);
-                    forwardNotification(
-                        remoteMessage,
-                        CONSTANTS.BACKGROUND_NOTIFICATION,
-                    );
-                },
-            );
-
-            // 3. App was killed and user taps notification
-            getMessaging()
-                .getInitialNotification()
-                .then(remoteMessage => {
-                    if (remoteMessage) {
-                        console.log('LOG_Silent notification received', remoteMessage);
-                        forwardNotification(
-                        remoteMessage,
-                        CONSTANTS.INITIAL_NOTIFICATION,
-                    );
-                    }
-                });
-        } catch (e) {
-            console.log("LOG_handleNotificationHandler Error", e);
+      // 3. App was killed and user taps notification
+      getInitialNotification(messaging).then(remoteMessage => {
+        if (remoteMessage) {
+          forwardNotification(remoteMessage, CONSTANTS.INITIAL_NOTIFICATION);
         }
+      });
+    } catch (e) {
+      console.log('LOG_handleNotificationHandler Error', e);
+    }
 
-        return () => {
-            unsubscribeOpened();
-            unsubscribeOpened();
-        };
-    }, [webViewRef]);
+    return () => {
+      unsubscribeForeground?.();
+      unsubscribeOpened?.();
+    };
+  }, [webViewRef]);
 
-    return { getLastNotification };
+  return { getLastNotification };
 };
 
 export default useNotificationHandler;

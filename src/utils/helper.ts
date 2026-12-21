@@ -1,5 +1,6 @@
 import { Linking } from "react-native";
 import InAppBrowser from "react-native-inappbrowser-reborn";
+import CONSTANTS from "../constants";
 
 export const hasQueryParams = (url: string) => /\?.+/.test(url);
 
@@ -47,6 +48,25 @@ export const sendataToWebView = async (webViewRef: any, message: any) => {
   const script = `
                 (function() {
                     window.postMessage(${JSON.stringify(message)}, "*");
+                })();
+                true;
+            `;
+  webViewRef.current.injectJavaScript(script);
+}
+
+export const log = async (webViewRef: any, message: any) => {
+  if (!webViewRef.current) {
+    return;
+  }
+
+  const logMessage = {
+    id: CONSTANTS.LOG_DEBUG,
+    message: message,
+  };
+
+  const script = `
+                (function() {
+                    window.postMessage(${JSON.stringify(logMessage)}, "*");
                 })();
                 true;
             `;
